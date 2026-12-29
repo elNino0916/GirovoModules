@@ -1,0 +1,20 @@
+{
+  "format": "girovo-module-list",
+  "formatVersion": 1,
+  "channel": "next",
+  "serial": 1,
+  "issued": 1798570749,
+  "modules": [
+    {
+      "id": "girovo-bankdata-de",
+      "version": "1.0.0",
+      "manifestSha256": "96a9fd5069f0fa1a27e408e4b390545fc5b4cc5a547f76353530da5d1a376d75",
+      "core": "^1.0",
+      "package": {
+        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-bankdata-de-1.0.0/girovo-bankdata-de-1.0.0.gvm",
+        "size": 60230,
+        "sha256": "26b59ac73c830a60338c31e9f350f54440bb2bfbe3542eb2d727d6335a267be0"
+      }
+    }
+  ]
+}
