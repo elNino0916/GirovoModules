@@ -22,7 +22,11 @@ runs:
         repository: ${{ steps.pin.outputs.repository }}
         ref: ${{ steps.pin.outputs.rev }}
         path: .girovo
-        sparse-checkout: src-tauri/core
+        # Core's folder and nothing beside it: the app's own Cargo.toml one
+        # folder up would be taken for a workspace, and its sources are not here.
+        sparse-checkout: |
+          /src-tauri/core/
+        sparse-checkout-cone-mode: false
         persist-credentials: false
 
     - name: A build from before
