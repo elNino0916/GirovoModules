@@ -2,18 +2,51 @@
   "format": "girovo-module-list",
   "formatVersion": 1,
   "channel": "next",
-  "serial": 1,
-  "issued": 1798570749,
+  "serial": 2,
+  "issued": 1798581772,
   "modules": [
     {
       "id": "girovo-bankdata-de",
       "version": "1.0.0",
+      "name": {
+        "de": "Bankenverzeichnis Deutschland",
+        "en": "German bank directory"
+      },
+      "summary": {
+        "de": "Die deutschen Banken mit FinTS-Zugang",
+        "en": "The German banks with FinTS access"
+      },
+      "provides": {
+        "bankdata.directory": "1.0.0"
+      },
       "manifestSha256": "96a9fd5069f0fa1a27e408e4b390545fc5b4cc5a547f76353530da5d1a376d75",
       "core": "^1.0",
       "package": {
         "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-bankdata-de-1.0.0/girovo-bankdata-de-1.0.0.gvm",
         "size": 60230,
         "sha256": "26b59ac73c830a60338c31e9f350f54440bb2bfbe3542eb2d727d6335a267be0"
+      }
+    },
+    {
+      "id": "girovo-documents",
+      "version": "1.0.0",
+      "name": {
+        "de": "Dokumente",
+        "en": "Documents"
+      },
+      "summary": {
+        "de": "Liest Rechnungen aus PDF und Fotos",
+        "en": "Reads invoices from PDFs and photos"
+      },
+      "provides": {
+        "documents.read": "1.0.0"
+      },
+      "manifestSha256": "dcc310f19741aa1c686b7ec21729a98c2f72b6074ed5d71cc2a9c2782b643742",
+      "core": "^1.1",
+      "package": {
+        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-documents-1.0.0/girovo-documents-1.0.0.gvm",
+        "size": 7026042,
+        "sha256": "d5a3c8935a0306b9e4efca1ec272d70d1a5d12da324ac2b1783dbd4f018ea79c"
       }
     }
   ]
