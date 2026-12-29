@@ -11,6 +11,7 @@
 //   files/module.js        this module's script with pdf.js and Tesseract's caller
 //   files/ocr/             Tesseract's worker, its core, German and English
 //   files/pdf/             pdf.js's standard fonts and image decoders
+//   files/icon.svg         its icon
 //   files/NOTICES.txt      whose work this is, and under which licences
 //   files/licenses/        the libraries' licence texts, and notices/third-party.txt
 //                          for the works inside them that bring no file of their own
@@ -86,6 +87,7 @@ fs.mkdirSync(path.join(FILES, 'pdf', 'standard_fonts'), { recursive: true });
 for (const name of fs.readdirSync(fonts).sort()) fs.copyFileSync(path.join(fonts, name), path.join(FILES, 'pdf', 'standard_fonts', name));
 
 fs.copyFileSync(path.join(HERE, 'notices', 'third-party.txt'), path.join(FILES, 'licenses', 'third-party.txt'));
+fs.copyFileSync(path.join(HERE, 'icon.svg'), path.join(FILES, 'icon.svg'));
 
 const notices = [
   'Girovo Documents is made by MT-Media. It contains these works of others:',

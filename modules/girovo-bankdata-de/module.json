@@ -2,12 +2,13 @@
 	"format": "girovo-package",
 	"formatVersion": 1,
 	"id": "girovo-bankdata-de",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"kind": "data",
 	"platform": "any",
 	"name": { "de": "Bankenverzeichnis Deutschland", "en": "German bank directory" },
 	"summary": { "de": "Die deutschen Banken mit FinTS-Zugang", "en": "The German banks with FinTS access" },
+	"icon": "icon.svg",
 	"publisher": { "id": "mt-media", "name": "MT-Media" },
-	"requires": { "core": "^1.0" },
+	"requires": { "core": "^1.2" },
 	"provides": { "bankdata.directory": "1.0.0" }
 }

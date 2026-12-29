@@ -14,9 +14,10 @@
 // with the channel's key.
 //
 // The list names every module at its current version, with its name, what
-// it does and what it offers as its manifest says them: that is how Girovo
-// offers a module that is not installed yet. When that is what the committed
-// list says already, there is nothing to publish.
+// it does, what it offers, the data it asks for and its icon, as its manifest
+// and its files say them: that is how Girovo offers a module that is not
+// installed yet. It also names the versions withdrawn.json takes back. When
+// all that is what the committed list says already, there is nothing to publish.
 //
 // Usage:
 //   node scripts/pack.mjs --gvm <program> --channel <name> --signatures <dir> --out <dir> [--released <dir>]
@@ -30,7 +31,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ROOT, arg, channels, committedList, described, held, isMain, moduleDirs, packageName, packageUrl, sha256, signaturesName, tagOf, trustedKeys } from './lib.mjs';
+import { ROOT, arg, channels, committedList, described, held, isMain, moduleDirs, packageName, packageUrl, sha256, signaturesName, tagOf, trustedKeys, withdrawn } from './lib.mjs';
 import { LIST_FORMAT, listText } from './sign.mjs';
 
 function run(program, args) {
@@ -81,7 +82,7 @@ export function packModules({ gvm, channel = null, signatures = null, released =
       }
       // Read back as the app will read it.
       log(`  ${String(run(gvm, ['verify', file, ...keyArgs])).trim()}${fresh ? '' : ' (released before)'}`);
-      return { id: name, version: module.version, described: described(module), digest, core: module.requires?.core, file: path.basename(file), bytes: fs.readFileSync(file), fresh };
+      return { id: name, version: module.version, described: described(module, root), digest, core: module.requires?.core, file: path.basename(file), bytes: fs.readFileSync(file), fresh };
     });
   } finally {
     fs.rmSync(stage, { recursive: true, force: true });
@@ -107,8 +108,10 @@ export function entriesFor(packed) {
 export function nextList(packed, { channel, root = ROOT, now = Math.floor(Date.now() / 1000) }) {
   const committed = committedList(channel, root);
   const modules = entriesFor(packed);
-  if (committed && JSON.stringify(committed.modules) === JSON.stringify(modules)) return null;
-  return { format: LIST_FORMAT, formatVersion: 1, channel, serial: (committed?.serial ?? 0) + 1, issued: now, modules };
+  // The versions taken back, named only while there are any.
+  const taken = withdrawn(channel, root);
+  if (committed && JSON.stringify(committed.modules) === JSON.stringify(modules) && JSON.stringify(committed.withdrawn ?? []) === JSON.stringify(taken)) return null;
+  return { format: LIST_FORMAT, formatVersion: 1, channel, serial: (committed?.serial ?? 0) + 1, issued: now, modules, ...(taken.length ? { withdrawn: taken } : {}) };
 }
 
 if (isMain(import.meta.url)) {

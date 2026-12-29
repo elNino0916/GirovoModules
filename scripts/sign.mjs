@@ -15,7 +15,9 @@
 // to the repository. It may only name the modules of this repository at
 // their current versions, with the manifests released.json names and the
 // addresses of this repository's releases, under the serial that follows the
-// committed list's. The bytes have to be exactly the way this repository
+// committed list's. What it says of a module's data and icon is what the
+// module's manifest and files say, and the versions it takes back are the
+// ones withdrawn.json names. The bytes have to be exactly the way this repository
 // writes those values down, so nothing rides along that the check did not
 // see: a field named twice, say, of which another reader takes the first.
 // What the list says about a package's size and SHA-256 is
@@ -31,7 +33,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { LISTED, ROOT, arg, channels, committedList, held, isMain, moduleDirs, notRewritten, packageUrl, sha256, signaturesName, trustedKeys } from './lib.mjs';
+import { LISTED, ROOT, arg, channels, committedList, held, iconOf, isMain, moduleDirs, notRewritten, packageUrl, sha256, signaturesName, trustedKeys, withdrawn } from './lib.mjs';
 
 /** What a signature is made over, before the signed bytes (Girovo: src-tauri/core/src/sign.rs). */
 export const PACKAGE = 'girovo-package/1\n';
@@ -117,7 +119,7 @@ export function checkList(bytes, { channel, root = ROOT, now = Math.floor(Date.n
   } catch {
     fail('it is no JSON');
   }
-  onlyKeys(list, ['format', 'formatVersion', 'channel', 'serial', 'issued', 'modules'], 'the list');
+  onlyKeys(list, ['format', 'formatVersion', 'channel', 'serial', 'issued', 'modules', 'withdrawn'], 'the list');
   if (list.format !== LIST_FORMAT || list.formatVersion !== 1) fail('it is in another format');
   if (list.channel !== channel) fail(`it is the ${list.channel} channel's`);
   const before = committedList(channel, root)?.serial ?? 0;
@@ -130,7 +132,7 @@ export function checkList(bytes, { channel, root = ROOT, now = Math.floor(Date.n
   for (const name of names) {
     const entry = list.modules.find((m) => m?.id === name);
     if (!entry) fail(`${name} is missing`);
-    onlyKeys(entry, ['id', 'version', ...LISTED, 'manifestSha256', 'core', 'package'], name);
+    onlyKeys(entry, ['id', 'version', ...LISTED, 'icon', 'manifestSha256', 'core', 'package'], name);
     const { module, digest } = held(name, root);
     notRewritten(name, channel, root);
     if (entry.version !== module.version) fail(`${name} is listed as ${entry.version}, the repository has ${module.version}`);
@@ -141,11 +143,17 @@ export function checkList(bytes, { channel, root = ROOT, now = Math.floor(Date.n
     for (const key of LISTED) {
       if (JSON.stringify(entry[key]) !== JSON.stringify(module[key])) fail(`${name} is listed with another "${key}" than its manifest has`);
     }
+    // Its icon: the text of the file its manifest names, or none.
+    const icon = iconOf(module, root);
+    if ((entry.icon ?? null) !== icon) fail(`${name} is listed with another icon than its files hold`);
     onlyKeys(entry.package, ['url', 'size', 'sha256'], `${name}'s package`);
     if (entry.package.url !== packageUrl(name, module.version)) fail(`${name}'s package lies outside this repository's releases`);
     if (!Number.isSafeInteger(entry.package.size) || entry.package.size < 1 || entry.package.size > MAX_PACKAGE_BYTES) fail(`${name}'s package has a size no package has`);
     if (typeof entry.package.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(entry.package.sha256)) fail(`${name}'s package gives no SHA-256`);
   }
+  // The versions taken back: exactly those withdrawn.json names for the channel, in a merged commit.
+  const taken = withdrawn(channel, root);
+  if (JSON.stringify(list.withdrawn ?? []) !== JSON.stringify(taken) || (list.withdrawn !== undefined && !taken.length)) fail('it takes back other versions than withdrawn.json names');
   // Everything checked above is what JSON.parse made of the bytes. The key
   // signs the bytes, so they have to say that and nothing else.
   if (!bytes.equals(Buffer.from(listText(list)))) fail('it is not written the way this repository writes a list');

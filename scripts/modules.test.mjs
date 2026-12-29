@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { described, held, lower, manifestOf, moduleDirs, packageUrl, readModule, released, rewritten, sha256, trustedKeys } from './lib.mjs';
+import { described, held, iconOf, lower, manifestOf, moduleDirs, packageUrl, readModule, released, rewritten, sha256, trustedKeys, withdrawn } from './lib.mjs';
 import { nextList, packModules } from './pack.mjs';
 import { nextVersion, prepare, withVersion } from './prepare.mjs';
 import { LIST, PACKAGE, checkList, listText, signList, signPackages } from './sign.mjs';
@@ -49,7 +49,7 @@ function listFor(root, change = (list) => list) {
     channel: 'next',
     serial: 1,
     issued: NOW,
-    modules: [{ id: 'demo-data', version: module.version, ...described(module), manifestSha256: digest, core: '^1.0', package: { url: packageUrl('demo-data', module.version), size: 300, sha256: 'ab'.repeat(32) } }],
+    modules: [{ id: 'demo-data', version: module.version, ...described(module, root), manifestSha256: digest, core: '^1.0', package: { url: packageUrl('demo-data', module.version), size: 300, sha256: 'ab'.repeat(32) } }],
   };
   return Buffer.from(`${JSON.stringify(change(list), null, 2)}\n`);
 }
@@ -185,7 +185,7 @@ test('changed files get the next version and their line', (t) => {
 test('the list is made anew only when something changed', (t) => {
   const { root } = repo(t);
   const { module, digest } = held('demo-data', root);
-  const packed = [{ id: 'demo-data', version: module.version, described: described(module), digest, core: '^1.0', bytes: Buffer.from('package'), fresh: true }];
+  const packed = [{ id: 'demo-data', version: module.version, described: described(module, root), digest, core: '^1.0', bytes: Buffer.from('package'), fresh: true }];
   const first = nextList(packed, { channel: 'next', root, now: NOW });
   assert.equal(first.serial, 1);
   assert.deepEqual(first.modules[0].name, { de: 'Probe', en: 'Demo' });
@@ -211,6 +211,76 @@ test('a module with script of its own is listed with what it offers', (t) => {
   // Left out of the list, it would not be offered: the list has to say it.
   const without = { ...list, modules: [(({ provides, ...rest }) => rest)(list.modules[0])] };
   assert.throws(() => checkList(Buffer.from(listText(without)), { channel: 'next', root, now: NOW }), /another "provides"/);
+});
+
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#123456"/></svg>\n';
+
+/** The demo module with an icon and the data it asks for, released as 1.0.0 anew. */
+function withIconAndData(root, dir, icon = ICON) {
+  const file = path.join(dir, 'module.json');
+  fs.writeFileSync(file, `${JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), icon: 'icon.svg', permissions: { data: ['bookings'] } })}\n`);
+  fs.writeFileSync(path.join(dir, 'files', 'icon.svg'), icon);
+  fs.writeFileSync(path.join(dir, 'released.json'), JSON.stringify({ '1.0.0': sha256(manifestOf('demo-data', root)) }));
+}
+
+test('the list brings a module\'s icon and the data it asks for, as its files and manifest say them', (t) => {
+  const { root, dir, key } = repo(t);
+  withIconAndData(root, dir);
+  const module = readModule('demo-data', root);
+  assert.deepEqual(described(module, root), { name: module.name, summary: module.summary, permissions: { data: ['bookings'] }, icon: ICON });
+  const listed = (change) => listFor(root, (list) => {
+    Object.assign(list.modules[0], described(module, root));
+    change?.(list.modules[0]);
+    // In the order the packing job writes an entry.
+    const { id, version, name, summary, provides, permissions, icon, ...rest } = list.modules[0];
+    list.modules[0] = { id, version, name, summary, provides, ...(permissions ? { permissions } : {}), ...(icon ? { icon } : {}), ...rest };
+    return list;
+  });
+  assert.ok(signList({ bytes: listed(), channel: 'next', keyText: key.text, root, now: NOW }));
+  const refused = (change, why) => assert.throws(() => checkList(listed(change), { channel: 'next', root, now: NOW }), why);
+  refused((entry) => (entry.icon = ICON.replace('#123456', '#654321')), /another icon/);
+  refused((entry) => delete entry.icon, /another icon/);
+  refused((entry) => (entry.permissions = { data: ['bookings', 'accounts'] }), /another "permissions"/);
+  refused((entry) => delete entry.permissions, /another "permissions"/);
+});
+
+test('an icon is a plain drawing', (t) => {
+  const { root, dir } = repo(t);
+  for (const bad of ['<svg><script>alert(1)</script></svg>', '<svg onload="x()"></svg>', '<svg><image href="https://example.org/x.png"/></svg>', '<svg><rect fill="url(#a)"/></svg>', '<svg><style>@import "x"</style></svg>', 'no drawing', `<svg>${'<g/>'.repeat(5000)}</svg>`]) {
+    withIconAndData(root, dir, bad);
+    assert.throws(() => iconOf(readModule('demo-data', root), root), /icon/, bad.slice(0, 40));
+  }
+  for (const name of moduleDirs()) assert.match(iconOf(readModule(name)) ?? '', /^<svg /, name);
+});
+
+test('a version is taken back by withdrawn.json, and by nothing else', (t) => {
+  const { root, key } = repo(t);
+  const taken = [{ id: 'demo-data', version: '1.0.0', security: true }];
+  const listed = (change) => listFor(root, (list) => {
+    change(list);
+    return list;
+  });
+  // The packing job cannot take a version back on its own.
+  assert.throws(() => checkList(listed((list) => (list.withdrawn = taken)), { channel: 'next', root, now: NOW }), /withdrawn\.json/);
+  fs.writeFileSync(path.join(root, 'withdrawn.json'), JSON.stringify({ next: taken }));
+  assert.deepEqual(withdrawn('next', root), taken);
+  assert.deepEqual(withdrawn('nightly', root), []);
+  assert.ok(signList({ bytes: listed((list) => (list.withdrawn = taken)), channel: 'next', keyText: key.text, root, now: NOW }));
+  // Nor leave one out, or soften it.
+  assert.throws(() => checkList(listed(() => {}), { channel: 'next', root, now: NOW }), /withdrawn\.json/);
+  assert.throws(() => checkList(listed((list) => (list.withdrawn = [{ ...taken[0], security: false }])), { channel: 'next', root, now: NOW }), /withdrawn\.json/);
+  // The list is made anew for it, and not again after.
+  const { module, digest } = held('demo-data', root);
+  const packed = [{ id: 'demo-data', version: module.version, described: described(module, root), digest, core: '^1.0', bytes: Buffer.from('package') }];
+  const list = nextList(packed, { channel: 'next', root, now: NOW });
+  assert.deepEqual(list.withdrawn, taken);
+  fs.writeFileSync(path.join(root, 'lists', 'next.json'), listText(list));
+  assert.equal(nextList(packed, { channel: 'next', root, now: NOW }), null);
+  // Only what was released here can be taken back.
+  for (const bad of [[{ id: 'demo-data', version: '9.9.9', security: true }], [{ id: 'other', version: '1.0.0', security: true }], [{ id: 'demo-data', version: '1.0.0' }], [{ id: 'demo-data', version: '1.0.0', security: true, note: 'x' }]]) {
+    fs.writeFileSync(path.join(root, 'withdrawn.json'), JSON.stringify({ next: bad }));
+    assert.throws(() => withdrawn('next', root), /withdrawn\.json/);
+  }
 });
 
 test('the modules here that run script hold their sources and name a script they bring', () => {

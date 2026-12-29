@@ -96,12 +96,57 @@ export function manifestOf(name, root = ROOT) {
   return Buffer.from(`${JSON.stringify(sorted({ ...module, files }), null, 2)}\n`);
 }
 
-/** The fields of module.json a channel's list repeats, so Girovo can offer a module that is not installed yet. */
-export const LISTED = ['name', 'summary', 'provides'];
+/**
+ * The fields of module.json a channel's list repeats, so Girovo can offer a
+ * module that is not installed yet: its name, what it does, what it offers
+ * and which of the user's data it asks for, which Girovo shows before it
+ * installs anything.
+ */
+export const LISTED = ['name', 'summary', 'provides', 'permissions'];
 
-/** What the list says of the module beside its version and package: its name, what it does and what it offers. */
-export function described(module) {
-  return Object.fromEntries(LISTED.filter((key) => module[key] !== undefined).map((key) => [key, module[key]]));
+/** A module's icon is a small SVG among its files (Girovo: src-tauri/core/src/manifest.rs ICON_MAX_BYTES). */
+export const ICON_MAX_BYTES = 16 * 1024;
+
+/** The text of the icon module.json names, or null when it names none. */
+export function iconOf(module, root = ROOT) {
+  if (module.icon === undefined) return null;
+  const file = path.join(root, 'modules', module.id, 'files', ...String(module.icon).split('/'));
+  if (!/\.svg$/.test(String(module.icon)) || !fs.existsSync(file)) throw new Error(`${module.id}: the icon "${module.icon}" is no SVG among its files`);
+  const bytes = fs.readFileSync(file);
+  if (!bytes.length || bytes.length > ICON_MAX_BYTES) throw new Error(`${module.id}: the icon is larger than ${ICON_MAX_BYTES / 1024} KB`);
+  const text = bytes.toString('utf8');
+  // A drawing and nothing that acts: Girovo shows it as a picture, where none of this would run, and it is kept out all the same.
+  if (!Buffer.from(text).equals(bytes) || !/^<svg[\s>]/.test(text) || /<script|<foreignObject|\son[a-z]+\s*=|href\s*=|url\s*\(|<!ENTITY|<\?xml-stylesheet|<style|<image|<use/i.test(text)) {
+    throw new Error(`${module.id}: the icon is not a plain drawing (shapes only: no script, link, style or picture from elsewhere)`);
+  }
+  return text;
+}
+
+/** What the list says of the module beside its version and package, with its icon's own text. */
+export function described(module, root = ROOT) {
+  const says = Object.fromEntries(LISTED.filter((key) => module[key] !== undefined).map((key) => [key, module[key]]));
+  const icon = iconOf(module, root);
+  return icon === null ? says : { ...says, icon };
+}
+
+/**
+ * The versions a channel takes back, from withdrawn.json: channel →
+ * [{ id, version, security }]. One taken back for security is no longer run
+ * by Girovo; any other is warned of. A version leaves the file again once
+ * nobody should still be warned.
+ */
+export function withdrawn(channel, root = ROOT) {
+  const file = path.join(root, 'withdrawn.json');
+  const all = fs.existsSync(file) ? readJson(file) : {};
+  const taken = all[channel] ?? [];
+  if (!Array.isArray(taken)) throw new Error(`withdrawn.json: "${channel}" is no list`);
+  const names = moduleDirs(root);
+  return taken.map((entry) => {
+    const keys = Object.keys(entry ?? {}).sort().join(',');
+    if (keys !== 'id,security,version' || typeof entry.security !== 'boolean') throw new Error('withdrawn.json: an entry is { "id", "version", "security": true or false }');
+    if (!names.includes(entry.id) || !released(entry.id, root)[entry.version]) throw new Error(`withdrawn.json: ${entry.id} ${entry.version} was never released here`);
+    return { id: entry.id, version: entry.version, security: entry.security };
+  });
 }
 
 const releasedPath = (name, root) => path.join(root, 'modules', name, 'released.json');

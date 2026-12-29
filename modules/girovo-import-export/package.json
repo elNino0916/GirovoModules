@@ -1,0 +1,16 @@
+{
+	"name": "girovo-import-export",
+	"private": true,
+	"type": "module",
+	"license": "SEE LICENSE IN ../../LICENSE",
+	"description": "Girovo's Import and export module: reads a bank's CSV export and writes Girovo's CSV",
+	"scripts": {
+		"build": "node build.mjs",
+		"typecheck": "tsc --noEmit -p .",
+		"test": "node --test module.test.mjs"
+	},
+	"devDependencies": {
+		"esbuild": "0.28.2",
+		"typescript": "7.1.2"
+	}
+}

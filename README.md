@@ -12,13 +12,33 @@ The source is available under the [PolyForm Perimeter License 1.0.1](LICENSE).
 | `modules/<id>/files/` | What the package brings, byte for byte |
 | `modules/<id>/released.json` | Every released version with the SHA-256 of its manifest |
 | `modules/<id>/src/`, `build.mjs`, `package.json` | A module with script: its sources, the build that writes `files/`, and its libraries at exact versions |
+| `modules/<id>/files/icon.svg` | The module's icon, as Girovo shows it |
+| `withdrawn.json` | The versions taken back, by channel |
 | `lists/<channel>.json` | The channel's list: which version is current and where its package lies |
 | `lists/<channel>.signatures.json` | The list's signature by the channel's key |
 | `channels.json` | The channels a list is made for, and the key each is signed with |
 | `keys.json` | The public keys Girovo carries, by role |
 | `gvm.json` | The commit of Girovo whose Core packs and checks the packages |
 
-There are two modules. `girovo-bankdata-de` is the directory of German banks with FinTS access, and every Girovo installation brings it. `girovo-documents` reads invoices from PDFs and photos. Girovo installs it when it is first needed, and it can be removed again.
+There are three modules. `girovo-bankdata-de` is the directory of German banks with FinTS access, and every Girovo installation brings it. `girovo-import-export` reads a bank's CSV export and writes Girovo's CSV. The installer brings it too, and it can be removed. `girovo-documents` reads invoices from PDFs and photos. Girovo installs it when it is first needed, and it can be removed again.
+
+## What a module says about itself
+
+Beside its name and summary a manifest names two things Girovo shows the user.
+
+`icon` is one of the module's files, an SVG of at most 16 KB: a flat rounded tile with a white pictogram, on a 24 by 24 grid. Girovo draws it only as a picture. `scripts/lib.mjs` refuses an icon with script, links, styles or embedded pictures, and the list carries the icon's text so Girovo can show a module that is not installed yet.
+
+`permissions.data` names the kinds of the user's data the module is handed: `documents` (files the user picks), `bookings`, `accounts`. Girovo shows them before the module is installed and asks a module only for contracts whose data it named. The list repeats them, and Girovo refuses a package that asks for other data than its list entry says. A module reaches no address, whatever it names: Girovo runs its script in a frame without an origin, under a policy with no address in it.
+
+## Taking a version back
+
+`withdrawn.json` names, per channel, versions that should no longer be used:
+
+```json
+{ "next": [{ "id": "girovo-documents", "version": "1.0.1", "security": true }] }
+```
+
+The next release puts them into the channel's list. Girovo stops a version taken back for `security` until its update is installed, and only warns of any other. A version is named here only once a newer one is released, or with the module's next release. Taking an entry out again gives the version back with the list after.
 
 ## How a module reaches Girovo
 
@@ -56,12 +76,16 @@ node build.mjs
 
 The built files are committed, and a release signs exactly those. The Check workflow builds them anew and refuses a pull request whose `files/` are not what the sources build.
 
+## The Import and export module
+
+`modules/girovo-import-export` offers the contract `bookings.files`: `read` takes the text of a bank's CSV export and gives its bookings, `write` takes a table and gives Girovo's CSV. It is handed bookings and account names and has no libraries. `src/csv-read.ts` is a copy of Girovo's own reader (`lib/csv-read.ts` there, which the phone still uses), and Girovo's tests hold the two to the same result. `module.test.mjs` runs the built `files/module.js` as Girovo's kernel would load it.
+
 ## Signing
 
 The signing key is in two jobs of the Release workflow only. Both run on Node alone: they install no npm package and build no program. Before the key signs anything, `scripts/sign.mjs` holds it to the repository:
 
 - A manifest is signed only when `released.json` names it under its version, and a version a channel has published keeps its manifest.
-- A list is signed only when it names this repository's modules at their current versions, with the released manifests and the addresses of this repository's releases, under the serial that follows the committed list. A module's name, summary and contracts in the list have to be the ones its manifest has.
+- A list is signed only when it names this repository's modules at their current versions, with the released manifests and the addresses of this repository's releases, under the serial that follows the committed list. A module's name, summary, contracts, data and icon in the list have to be the ones its manifest and its files have, and the versions it takes back the ones `withdrawn.json` names.
 
 Packing and the final checks run in jobs without the key, with the `gvm` tool built from Girovo's Core.
 

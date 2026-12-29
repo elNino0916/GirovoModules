@@ -1,0 +1,17 @@
+{
+	"format": "girovo-package",
+	"formatVersion": 1,
+	"id": "girovo-import-export",
+	"version": "1.0.0",
+	"kind": "service",
+	"platform": "any",
+	"realm": "worker",
+	"entry": { "script": "module.js" },
+	"name": { "de": "Import und Export", "en": "Import and export" },
+	"summary": { "de": "Liest CSV-Dateien deiner Bank und schreibt den CSV-Export", "en": "Reads your bank's CSV files and writes the CSV export" },
+	"icon": "icon.svg",
+	"publisher": { "id": "mt-media", "name": "MT-Media" },
+	"requires": { "core": "^1.2" },
+	"provides": { "bookings.files": "1.0.0" },
+	"permissions": { "data": ["accounts", "bookings"] }
+}
