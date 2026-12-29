@@ -1,0 +1,61 @@
+# Girovo modules
+
+[Girovo](https://github.com/elNino0916/Girovo) 8 is built from a small Core and modules. A module is a signed package that Girovo installs, checks and updates by itself, without a new Girovo release. This repository holds the modules MT-Media publishes: their sources, the workflows that sign and release them, and the list each update channel reads.
+
+The source is available under the [PolyForm Perimeter License 1.0.1](LICENSE).
+
+## What is here
+
+| Path | What it is |
+| --- | --- |
+| `modules/<id>/module.json` | The module's manifest, without its files |
+| `modules/<id>/files/` | What the package brings, byte for byte |
+| `modules/<id>/released.json` | Every released version with the SHA-256 of its manifest |
+| `lists/<channel>.json` | The channel's list: which version is current and where its package lies |
+| `lists/<channel>.signatures.json` | The list's signature by the channel's key |
+| `channels.json` | The channels a list is made for, and the key each is signed with |
+| `keys.json` | The public keys Girovo carries, by role |
+| `gvm.json` | The commit of Girovo whose Core packs and checks the packages |
+
+The only module so far is `girovo-bankdata-de`, the directory of German banks with FinTS access.
+
+## How a module reaches Girovo
+
+1. A change to a module's files gets a higher version and a line in `released.json`. `node scripts/prepare.mjs` does both. One version is one content: a released version is never changed.
+2. The change is merged into `main` through a pull request. The Check workflow runs the tests and packs the module on trial with Core's own code.
+3. The Release workflow signs the package, packs it, releases it here as `<id>-<version>`, and commits the channel's new list with its signature.
+4. girovo.de hands out the committed list. A Girovo copy on that channel reads it with its update check and offers the new version under Einstellungen → Module. It downloads the package only when the user presses Installieren.
+
+Girovo trusts none of this by where it comes from. It takes a list only with a signature by the channel's key, refuses a list older than one it has seen, fetches a package only from this repository's releases, and checks the package against its signed manifest, file by file, before it uses it. The version in use before stays on the computer, and Girovo goes back to it by itself when the new one does not start.
+
+## The bank directory
+
+`modules/girovo-bankdata-de/files/banks.json` is made from [hbci4java's blz.properties](https://github.com/hbci4j/hbci4java), which the Hibiscus community keeps current. `fints-institute-db` adds a second address for some banks.
+
+The Prepare workflow looks for new data on the third of each month and can be started by hand. When the directory changed, it opens a pull request that lists the banks that are new, gone or changed. Nothing is published until that pull request is merged.
+
+To do the same by hand:
+
+```
+npm ci --ignore-scripts
+node scripts/prepare.mjs --banks
+```
+
+## Signing
+
+The signing key is in two jobs of the Release workflow only. Both run on Node alone: they install no npm package and build no program. Before the key signs anything, `scripts/sign.mjs` holds it to the repository:
+
+- A manifest is signed only when `released.json` names it under its version, and a version a channel has published keeps its manifest.
+- A list is signed only when it names this repository's modules at their current versions, with the released manifests and the addresses of this repository's releases, under the serial that follows the committed list.
+
+Packing and the final checks run in jobs without the key, with the `gvm` tool built from Girovo's Core.
+
+Only the Next channel is released from here so far. Its key is the secret `GIROVO_NEXT_SIGNING_KEY`, best kept in an environment named `release` that only `main` may use.
+
+## Working on it
+
+```
+npm test
+```
+
+The tests that pack need Core's tool. Build `gvm` in Girovo's `src-tauri/core` (`cargo build --release --bin gvm`) and set `GVM` to the program's path. Without it those tests are skipped.

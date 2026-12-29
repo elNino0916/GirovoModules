@@ -1,0 +1,15 @@
+{
+	"name": "girovo-modules",
+	"private": true,
+	"type": "module",
+	"license": "SEE LICENSE IN LICENSE",
+	"description": "Girovo's modules: their sources, their signed packages and each channel's list",
+	"scripts": {
+		"test": "node --test scripts/",
+		"prepare-release": "node scripts/prepare.mjs",
+		"update-banks": "node scripts/prepare.mjs --banks"
+	},
+	"devDependencies": {
+		"fints-institute-db": "0.16.0"
+	}
+}

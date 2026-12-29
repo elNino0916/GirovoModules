@@ -1,0 +1,178 @@
+// What every script here shares: where things lie, a module's manifest as
+// Girovo's Core writes it, and the names a release goes by.
+//
+// A module is a folder in modules/:
+//
+//   modules/<id>/module.json     the manifest, without its files
+//   modules/<id>/files/          what the package brings, byte for byte
+//   modules/<id>/released.json   version → SHA-256 of that version's manifest
+//
+// One version is one content. released.json holds that to account: a version
+// it names has to come out with exactly that manifest, here and in Core's own
+// code, or nothing is signed.
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+/** Where the packages are released. Girovo fetches a package from this repository's releases and from nowhere else. */
+export const REPOSITORY = 'elNino0916/GirovoModules';
+
+export const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+export const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+
+/** A module's id as Core takes it. */
+const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** A version a release can be named after: three numbers and nothing else. */
+const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+/** The channels a list is made for, from channels.json: name → { key, secret }. */
+export function channels(root = ROOT) {
+  return readJson(path.join(root, 'channels.json'));
+}
+
+/** The public keys Girovo carries, by role, from keys.json. */
+export function trustedKeys(root = ROOT) {
+  return readJson(path.join(root, 'keys.json'));
+}
+
+/** The module folders, by name. */
+export function moduleDirs(root = ROOT) {
+  const dir = path.join(root, 'modules');
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(dir, entry.name, 'module.json')))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** modules/<name>/module.json. */
+export function readModule(name, root = ROOT) {
+  const module = readJson(path.join(root, 'modules', name, 'module.json'));
+  if (module.id !== name) throw new Error(`modules/${name}/module.json names the module ${module.id}`);
+  if (!ID.test(name)) throw new Error(`${name} is no module id`);
+  if (typeof module.version !== 'string' || !VERSION.test(module.version)) throw new Error(`${name}: "${module.version}" is no version (three numbers, like 1.0.1)`);
+  if ('files' in module) throw new Error(`modules/${name}/module.json lists no files itself`);
+  return module;
+}
+
+/** The files the module brings, as they go into its package: [{ inside, bytes }]. */
+export function moduleFiles(name, root = ROOT) {
+  const top = path.join(root, 'modules', name, 'files');
+  const found = [];
+  const walk = (dir, inside) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const at = inside ? `${inside}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(path.join(dir, entry.name), at);
+      else if (entry.isFile()) found.push({ inside: at, bytes: fs.readFileSync(path.join(dir, entry.name)) });
+      else throw new Error(`modules/${name}/files/${at} is neither a file nor a folder`);
+    }
+  };
+  walk(top, '');
+  if (!found.length) throw new Error(`modules/${name}/files is empty`);
+  return found;
+}
+
+/** `value` with every object's keys in order, as Core writes a manifest. */
+function sorted(value) {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])]));
+}
+
+/** The module's manifest: module.json and the files it brings, as `gvm manifest` writes it. */
+export function manifestOf(name, root = ROOT) {
+  const module = readModule(name, root);
+  const files = moduleFiles(name, root)
+    .map(({ inside, bytes }) => ({ path: inside, sha256: sha256(bytes), size: bytes.length }))
+    .sort((a, b) => Buffer.compare(Buffer.from(a.path), Buffer.from(b.path)));
+  return Buffer.from(`${JSON.stringify(sorted({ ...module, files }), null, 2)}\n`);
+}
+
+const releasedPath = (name, root) => path.join(root, 'modules', name, 'released.json');
+
+/** modules/<name>/released.json: version → SHA-256 of its manifest. */
+export function released(name, root = ROOT) {
+  const file = releasedPath(name, root);
+  return fs.existsSync(file) ? readJson(file) : {};
+}
+
+export function writeReleased(name, versions, root = ROOT) {
+  fs.writeFileSync(releasedPath(name, root), `${JSON.stringify(versions, null, '\t')}\n`);
+}
+
+/**
+ * The module with its manifest, held to released.json: { module, manifest, digest }.
+ * Throws when its version is not released, or was released with another manifest.
+ */
+export function held(name, root = ROOT) {
+  const module = readModule(name, root);
+  const manifest = manifestOf(name, root);
+  const digest = sha256(manifest);
+  const known = released(name, root)[module.version];
+  if (!known) throw new Error(`${name} ${module.version} is not in modules/${name}/released.json`);
+  if (known !== digest) {
+    throw new Error(`${name} ${module.version} is not what modules/${name}/released.json names under that version: its files changed, so it needs a higher version`);
+  }
+  return { module, manifest, digest };
+}
+
+/** Whether version `a` is lower than `b`. */
+export function lower(a, b) {
+  const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+  for (let at = 0; at < 3; at += 1) if (x[at] !== y[at]) return x[at] < y[at];
+  return false;
+}
+
+/**
+ * Holds a module to what the channel's committed list published: the listed
+ * version keeps its manifest, and no version below it is released after it.
+ * released.json alone could be rewritten together with the files; the list
+ * is what users' copies have already seen.
+ */
+export function notRewritten(name, channel, root = ROOT) {
+  const { module, digest } = held(name, root);
+  const listed = committedList(channel, root)?.modules?.find((m) => m.id === name);
+  if (!listed) return;
+  if (listed.version === module.version && listed.manifestSha256 !== digest) {
+    throw new Error(`${name} ${module.version} is on the ${channel} channel with another manifest: a published version is not changed, it needs a higher one`);
+  }
+  if (lower(module.version, listed.version)) {
+    throw new Error(`${name} ${module.version} is below ${listed.version}, which the ${channel} channel has already`);
+  }
+}
+
+/**
+ * What a change did to a module's released.json that it may not do: a line
+ * of `before` that is gone or names another manifest in `after`. Returns the versions.
+ */
+export const rewritten = (before, after) => Object.keys(before).filter((version) => after[version] !== before[version]);
+
+/** The release a version's package is an asset of. */
+export const tagOf = (id, version) => `${id}-${version}`;
+export const packageName = (id, version) => `${id}-${version}.gvm`;
+/** Where Girovo fetches the package. */
+export const packageUrl = (id, version) => `https://github.com/${REPOSITORY}/releases/download/${tagOf(id, version)}/${packageName(id, version)}`;
+/** The file a module's signatures travel in between the jobs. */
+export const signaturesName = (id, version) => `${id}-${version}.signatures.json`;
+
+/** A channel's list and its signatures, as committed in lists/. */
+export const listPath = (channel, root = ROOT) => path.join(root, 'lists', `${channel}.json`);
+export const listSignaturesPath = (channel, root = ROOT) => path.join(root, 'lists', `${channel}.signatures.json`);
+
+/** The channel's committed list, or null before its first. */
+export function committedList(channel, root = ROOT) {
+  const file = listPath(channel, root);
+  return fs.existsSync(file) ? readJson(file) : null;
+}
+
+/** `--name value` from the command line, or null. */
+export function arg(name, argv = process.argv) {
+  const at = argv.indexOf(name);
+  return at === -1 ? null : (argv[at + 1] ?? null);
+}
+
+/** Whether this file is the script being run. */
+export const isMain = (url) => Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(url);

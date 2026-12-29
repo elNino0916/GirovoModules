@@ -1,0 +1,47 @@
+name: Core's gvm tool
+description: Builds the gvm tool of Girovo's Core at the commit gvm.json names, so packages are packed and checked by the app's own code.
+
+outputs:
+  program:
+    description: Where the built program lies.
+    value: ${{ steps.where.outputs.program }}
+
+runs:
+  using: composite
+  steps:
+    - name: Which Core
+      id: pin
+      shell: bash
+      run: |
+        echo "repository=$(jq -r .repository gvm.json)" >> "$GITHUB_OUTPUT"
+        echo "rev=$(jq -r .rev gvm.json)" >> "$GITHUB_OUTPUT"
+
+    - name: Check out Core
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ steps.pin.outputs.repository }}
+        ref: ${{ steps.pin.outputs.rev }}
+        path: .girovo
+        sparse-checkout: src-tauri/core
+        persist-credentials: false
+
+    - name: A build from before
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: .girovo/src-tauri/core/target/release/gvm
+        key: gvm-${{ runner.os }}-${{ steps.pin.outputs.rev }}
+
+    - name: Rust
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Build gvm
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: cargo build --release --locked --manifest-path .girovo/src-tauri/core/Cargo.toml --bin gvm
+
+    - name: Where it lies
+      id: where
+      shell: bash
+      run: echo "program=$PWD/.girovo/src-tauri/core/target/release/gvm" >> "$GITHUB_OUTPUT"

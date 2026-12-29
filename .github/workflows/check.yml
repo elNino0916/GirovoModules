@@ -1,0 +1,56 @@
+name: Check
+
+# What a change is held to before it is merged: the tests, every released
+# version still what it was, and a trial packing by Core's own code. No key
+# is here.
+#
+# A pull request opened by the Prepare workflow does not start this by
+# itself (GitHub starts no workflow for what a workflow's own token did), so
+# Prepare calls it before it opens the pull request.
+
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: The branch to check.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# With "shell: bash" a step stops when any part of a pipe fails, not only its last.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: Tests and a trial packing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Released versions stay what they were
+        run: node scripts/check.mjs history origin/main
+
+      - name: Core's gvm tool
+        id: gvm
+        uses: ./.github/actions/gvm
+
+      - name: Tests
+        env:
+          GVM: ${{ steps.gvm.outputs.program }}
+        run: npm test
+
+      - name: Trial packing
+        run: node scripts/pack.mjs --gvm "${{ steps.gvm.outputs.program }}" --check --out out

@@ -1,0 +1,242 @@
+name: Release
+
+# When a change to a module lands on main: sign the packages, pack them, make
+# the Next channel's list, sign it, and publish all of it. Girovo copies on
+# the Next channel then offer the new versions under Einstellungen → Module.
+#
+# The key is in two jobs only, "sign" and "sign-list". Both run on Node
+# alone with what this repository holds: they install no package and build
+# no program, so nothing from npm or cargo is near the key. What they sign
+# is held to the repository first (scripts/sign.mjs). Packing and checking
+# happen in jobs without the key, by Core's own code.
+#
+# Every job works on the same commit, main as it stood when the run began.
+# Runs wait for each other, so each sees the list the one before published.
+#
+# The last step pushes the list to main as GitHub's own bot. A rule on main
+# that asks for a pull request would stop it there, with the packages
+# released and no list naming them: leave main open to this workflow.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'modules/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# With "shell: bash" a step stops when any part of a pipe fails, not only its last.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CHANNEL: next
+
+jobs:
+  sign:
+    name: Package signatures
+    runs-on: ubuntu-latest
+    environment: release
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: The commit this run releases
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sign the released manifests
+        env:
+          GIROVO_NEXT_SIGNING_KEY: ${{ secrets.GIROVO_NEXT_SIGNING_KEY }}
+        run: node scripts/sign.mjs packages --channel "$CHANNEL" --out signatures
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signatures
+          path: signatures
+          retention-days: 7
+
+  pack:
+    name: Pack and list
+    needs: sign
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.pack.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sign.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Core's gvm tool
+        id: gvm
+        uses: ./.github/actions/gvm
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: signatures
+          path: signatures
+
+      # A version released before is not packed again: its package is taken as it was released.
+      - name: What is released already
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p released
+          node scripts/check.mjs releases > current-releases.txt
+          while read -r tag file; do
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir released
+            fi
+          done < current-releases.txt
+          rm -f current-releases.txt
+
+      - name: Pack, check, and make the list
+        id: pack
+        run: |
+          node scripts/pack.mjs --gvm "${{ steps.gvm.outputs.program }}" --channel "$CHANNEL" --signatures signatures --released released --out out
+          echo "changed=$(jq -e -r '.changed | tostring' out/plan.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packed
+          path: out
+          retention-days: 7
+
+  sign-list:
+    name: List signature
+    needs: [sign, pack]
+    if: needs.pack.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sign.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: packed
+          path: out
+
+      - name: Hold the list to the repository and sign it
+        env:
+          GIROVO_NEXT_SIGNING_KEY: ${{ secrets.GIROVO_NEXT_SIGNING_KEY }}
+        run: node scripts/sign.mjs list "out/$CHANNEL.json" --channel "$CHANNEL" --out "list/$CHANNEL.signatures.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: list-signatures
+          path: list
+          retention-days: 7
+
+  # The last look before anything is public, by Core's own code: the list as
+  # a Girovo copy will check it. A job of its own, so that no built program
+  # runs where the token can write.
+  verify:
+    name: Read the signed list as the app will
+    needs: [sign, pack, sign-list]
+    if: needs.pack.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sign.outputs.sha }}
+          persist-credentials: false
+
+      - name: Core's gvm tool
+        id: gvm
+        uses: ./.github/actions/gvm
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: packed
+          path: out
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: list-signatures
+          path: list
+
+      - name: Check the list's signature
+        run: |
+          role=$(jq -er --arg channel "$CHANNEL" '.[$channel].key' channels.json)
+          key=$(jq -er --arg role "$role" '.[$role]' keys.json)
+          "${{ steps.gvm.outputs.program }}" list-verify "out/$CHANNEL.json" "list/$CHANNEL.signatures.json" --channel "$CHANNEL" --key "$role=$key"
+
+  # Only gh and git run here: nothing that was built or installed.
+  publish:
+    name: Publish
+    needs: [sign, pack, sign-list, verify]
+    if: needs.pack.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sign.outputs.sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: packed
+          path: out
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: list-signatures
+          path: list
+
+      # A release that is there already stays: a run that stopped after this step can be started again.
+      - name: Release the new packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.sign.outputs.sha }}
+        run: |
+          jq -er '.release[] | "\(.tag) \(.file) \(.id) \(.version)"' out/plan.json > new-releases.txt || [ "$(jq -er '.release | length' out/plan.json)" = "0" ]
+          while read -r tag file id version; do
+            [ -n "$tag" ] || continue
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "$tag is released already"
+            else
+              gh release create "$tag" "out/packages/$file" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$id $version" --notes "The package Girovo fetches for $id $version. It is signed for the $CHANNEL channel."
+            fi
+          done < new-releases.txt
+          rm -f new-releases.txt
+
+      # Only now do Girovo copies hear of it: girovo.de hands out the list committed here.
+      - name: Publish the list
+        run: |
+          serial=$(jq -er .serial out/plan.json)
+          cp "out/$CHANNEL.json" "lists/$CHANNEL.json"
+          cp "list/$CHANNEL.signatures.json" "lists/$CHANNEL.signatures.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "lists/$CHANNEL.json" "lists/$CHANNEL.signatures.json"
+          git commit -m "List $serial of the $CHANNEL channel"
+          git pull --rebase origin main
+          git push origin HEAD:main

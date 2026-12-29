@@ -1,0 +1,100 @@
+name: Prepare
+
+# Looks for new bank data once a month, or when started by hand. When the
+# directory changed, the module gets its next version and a pull request
+# says what changed. Nothing is signed or published here: merging the pull
+# request does that (release.yml).
+
+on:
+  schedule:
+    - cron: '17 5 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# With "shell: bash" a step stops when any part of a pipe fails, not only its last.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: prepare
+  cancel-in-progress: false
+
+env:
+  BRANCH: prepare/bank-data
+
+jobs:
+  prepare:
+    name: New bank data
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.prepare.outputs.changed }}
+      title: ${{ steps.prepare.outputs.title }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The older data set the second addresses come from. No script of a package runs.
+      - run: npm ci --ignore-scripts
+
+      - name: Make the bank directory anew
+        id: prepare
+        run: node scripts/prepare.mjs --banks --summary summary.md
+
+      - name: Push the change to its branch
+        if: steps.prepare.outputs.changed == 'true'
+        env:
+          TITLE: ${{ steps.prepare.outputs.title }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add modules
+          git commit -m "$TITLE"
+          git push --force origin "$BRANCH"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.prepare.outputs.changed == 'true'
+        with:
+          name: summary
+          path: summary.md
+          retention-days: 7
+
+  check:
+    name: Check the change
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    uses: ./.github/workflows/check.yml
+    with:
+      ref: prepare/bank-data
+
+  propose:
+    name: Open the pull request
+    needs: [prepare, check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: summary
+
+      - name: Open it, or bring the open one up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ needs.prepare.outputs.title }}
+        run: |
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[0].number // ""')
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file summary.md
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "$TITLE" --body-file summary.md
+          fi
