@@ -2,12 +2,12 @@
   "format": "girovo-module-list",
   "formatVersion": 1,
   "channel": "next",
-  "serial": 2,
-  "issued": 1798581772,
+  "serial": 3,
+  "issued": 1798587312,
   "modules": [
     {
       "id": "girovo-bankdata-de",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": {
         "de": "Bankenverzeichnis Deutschland",
         "en": "German bank directory"
@@ -19,17 +19,18 @@
       "provides": {
         "bankdata.directory": "1.0.0"
       },
-      "manifestSha256": "96a9fd5069f0fa1a27e408e4b390545fc5b4cc5a547f76353530da5d1a376d75",
-      "core": "^1.0",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#2F5D8A\"/><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 10.25h11L12 6.5z\"/><path d=\"M8.5 12.75v3M12 12.75v3M15.5 12.75v3\"/><path d=\"M6.5 17.75h11\"/></g></svg>\n",
+      "manifestSha256": "85815094b6c272247e5989aec762bc29422ae9561f1c8f3290660e9bca5ae6b1",
+      "core": "^1.2",
       "package": {
-        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-bankdata-de-1.0.0/girovo-bankdata-de-1.0.0.gvm",
-        "size": 60230,
-        "sha256": "26b59ac73c830a60338c31e9f350f54440bb2bfbe3542eb2d727d6335a267be0"
+        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-bankdata-de-1.0.1/girovo-bankdata-de-1.0.1.gvm",
+        "size": 60617,
+        "sha256": "44a8b821cc66d5b08b0fa6c5901714fc33ce4e461f3d221f493781c2c587f827"
       }
     },
     {
       "id": "girovo-documents",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": {
         "de": "Dokumente",
         "en": "Documents"
@@ -41,12 +42,47 @@
       "provides": {
         "documents.read": "1.0.0"
       },
-      "manifestSha256": "dcc310f19741aa1c686b7ec21729a98c2f72b6074ed5d71cc2a9c2782b643742",
-      "core": "^1.1",
+      "permissions": {
+        "data": [
+          "documents"
+        ]
+      },
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#B4552D\"/><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8.25 6.25h5L16 9v8.75H8.25z\"/><path d=\"M13 6.5v2.75h2.75\"/><path d=\"M10.5 12.5h3.25M10.5 15h3.25\"/></g></svg>\n",
+      "manifestSha256": "a4dfbd67f36b7095f2f00c7881951df32801179e2b60090d34b835b4ebd0a0d7",
+      "core": "^1.2",
       "package": {
-        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-documents-1.0.0/girovo-documents-1.0.0.gvm",
-        "size": 7026042,
-        "sha256": "d5a3c8935a0306b9e4efca1ec272d70d1a5d12da324ac2b1783dbd4f018ea79c"
+        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-documents-1.0.1/girovo-documents-1.0.1.gvm",
+        "size": 7026443,
+        "sha256": "c74557d6262b6d97815c964d7fa26ecb75f8aa6de4770d1b77778b275a41d3e3"
+      }
+    },
+    {
+      "id": "girovo-import-export",
+      "version": "1.0.0",
+      "name": {
+        "de": "Import und Export",
+        "en": "Import and export"
+      },
+      "summary": {
+        "de": "Liest CSV-Dateien deiner Bank und schreibt den CSV-Export",
+        "en": "Reads your bank's CSV files and writes the CSV export"
+      },
+      "provides": {
+        "bookings.files": "1.0.0"
+      },
+      "permissions": {
+        "data": [
+          "accounts",
+          "bookings"
+        ]
+      },
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#1F7A6B\"/><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.25 6.75v10.5\"/><path d=\"M6.75 14.75l2.5 2.5 2.5-2.5\"/><path d=\"M14.75 17.25V6.75\"/><path d=\"M12.25 9.25l2.5-2.5 2.5 2.5\"/></g></svg>\n",
+      "manifestSha256": "25f6e2d4b72495c249bb8cf4a3641f884ef94b7df52f98b89048d724018cfc15",
+      "core": "^1.2",
+      "package": {
+        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-import-export-1.0.0/girovo-import-export-1.0.0.gvm",
+        "size": 4895,
+        "sha256": "a06d85339a4b495ab1267ce99ea75ce246cf9da097213df4858e0f036d9d4b0f"
       }
     }
   ]
