@@ -1,8 +1,8 @@
 name: Check
 
 # What a change is held to before it is merged: the tests, every released
-# version still what it was, and a trial packing by Core's own code. No key
-# is here.
+# version still what it was, a trial packing by Core's own code, and a
+# module's files built anew from its sources. No key is here.
 #
 # A pull request opened by the Prepare workflow does not start this by
 # itself (GitHub starts no workflow for what a workflow's own token did), so
@@ -54,3 +54,8 @@ jobs:
 
       - name: Trial packing
         run: node scripts/pack.mjs --gvm "${{ steps.gvm.outputs.program }}" --check --out out
+
+      # A module with script: its committed files are what its sources and
+      # the libraries its lock file names build. No script of a library runs.
+      - name: Built files are what the sources build
+        run: node scripts/check.mjs built

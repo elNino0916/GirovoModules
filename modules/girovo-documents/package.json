@@ -1,0 +1,20 @@
+{
+	"name": "girovo-documents",
+	"private": true,
+	"type": "module",
+	"license": "SEE LICENSE IN ../../LICENSE",
+	"description": "Girovo's Documents module: reads invoices from PDFs and photos",
+	"scripts": {
+		"build": "node build.mjs",
+		"typecheck": "tsc --noEmit -p ."
+	},
+	"devDependencies": {
+		"@tesseract.js-data/deu": "1.0.0",
+		"@tesseract.js-data/eng": "1.0.0",
+		"esbuild": "0.28.2",
+		"pdfjs-dist": "6.5.438",
+		"tesseract.js": "7.0.0",
+		"tesseract.js-core": "7.0.0",
+		"typescript": "7.1.2"
+	}
+}

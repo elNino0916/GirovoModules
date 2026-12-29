@@ -1,0 +1,15 @@
+{
+	"format": "girovo-package",
+	"formatVersion": 1,
+	"id": "girovo-documents",
+	"version": "1.0.0",
+	"kind": "service",
+	"platform": "any",
+	"realm": "worker",
+	"entry": { "script": "module.js" },
+	"name": { "de": "Dokumente", "en": "Documents" },
+	"summary": { "de": "Liest Rechnungen aus PDF und Fotos", "en": "Reads invoices from PDFs and photos" },
+	"publisher": { "id": "mt-media", "name": "MT-Media" },
+	"requires": { "core": "^1.1" },
+	"provides": { "documents.read": "1.0.0" }
+}

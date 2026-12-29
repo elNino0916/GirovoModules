@@ -2,7 +2,11 @@ name: Release
 
 # When a change to a module lands on main: sign the packages, pack them, make
 # the Next channel's list, sign it, and publish all of it. Girovo copies on
-# the Next channel then offer the new versions under Einstellungen → Module.
+# the Next channel then offer the new versions under Einstellungen → Updates.
+#
+# Before any key is near, "built" holds the commit to what Check holds a
+# pull request to: the tests, and a module's files built anew from its
+# sources. A change that reached main past a pull request is stopped there.
 #
 # The key is in two jobs only, "sign" and "sign-list". Both run on Node
 # alone with what this repository holds: they install no package and build
@@ -40,10 +44,9 @@ env:
   CHANNEL: next
 
 jobs:
-  sign:
-    name: Package signatures
+  built:
+    name: Tests and built files
     runs-on: ubuntu-latest
-    environment: release
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
     steps:
@@ -55,6 +58,35 @@ jobs:
       - name: The commit this run releases
         id: commit
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Core's gvm tool
+        id: gvm
+        uses: ./.github/actions/gvm
+
+      - name: Tests
+        env:
+          GVM: ${{ steps.gvm.outputs.program }}
+        run: npm test
+
+      - name: Built files are what the sources build
+        run: node scripts/check.mjs built
+
+  sign:
+    name: Package signatures
+    needs: built
+    runs-on: ubuntu-latest
+    environment: release
+    outputs:
+      sha: ${{ needs.built.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.built.outputs.sha }}
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:

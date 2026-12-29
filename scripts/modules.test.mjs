@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { held, lower, manifestOf, moduleDirs, packageUrl, released, rewritten, sha256, trustedKeys } from './lib.mjs';
+import { described, held, lower, manifestOf, moduleDirs, packageUrl, readModule, released, rewritten, sha256, trustedKeys } from './lib.mjs';
 import { nextList, packModules } from './pack.mjs';
 import { nextVersion, prepare, withVersion } from './prepare.mjs';
 import { LIST, PACKAGE, checkList, listText, signList, signPackages } from './sign.mjs';
@@ -49,7 +49,7 @@ function listFor(root, change = (list) => list) {
     channel: 'next',
     serial: 1,
     issued: NOW,
-    modules: [{ id: 'demo-data', version: module.version, manifestSha256: digest, core: '^1.0', package: { url: packageUrl('demo-data', module.version), size: 300, sha256: 'ab'.repeat(32) } }],
+    modules: [{ id: 'demo-data', version: module.version, ...described(module), manifestSha256: digest, core: '^1.0', package: { url: packageUrl('demo-data', module.version), size: 300, sha256: 'ab'.repeat(32) } }],
   };
   return Buffer.from(`${JSON.stringify(change(list), null, 2)}\n`);
 }
@@ -116,6 +116,10 @@ test('a list that says anything else gets no signature', (t) => {
   refused(entry((m) => ({ ...m, manifestSha256: 'cd'.repeat(32) })), /another manifest/);
   refused(entry((m) => ({ ...m, core: '^2.0' })), /Core/);
   refused(entry((m) => ({ ...m, run: 'x' })), /does not know/);
+  // Its name, what it does and what it offers are the manifest's, or the list is not signed.
+  refused(entry((m) => ({ ...m, name: { de: 'Anders', en: 'Demo' } })), /another "name"/);
+  refused(entry(({ summary, ...m }) => m), /another "summary"/);
+  refused(entry((m) => ({ ...m, provides: { 'documents.read': '1.0.0' } })), /another "provides"/);
   refused(entry((m) => ({ ...m, package: { ...m.package, url: 'https://github.com/someone/else/releases/download/demo-data-1.0.0/demo-data-1.0.0.gvm' } })), /outside this repository/);
   refused(entry((m) => ({ ...m, package: { ...m.package, size: 0 } })), /size/);
   refused(entry((m) => ({ ...m, package: { ...m.package, sha256: 'AB'.repeat(32) } })), /SHA-256/);
@@ -181,15 +185,47 @@ test('changed files get the next version and their line', (t) => {
 test('the list is made anew only when something changed', (t) => {
   const { root } = repo(t);
   const { module, digest } = held('demo-data', root);
-  const packed = [{ id: 'demo-data', version: module.version, digest, core: '^1.0', bytes: Buffer.from('package'), fresh: true }];
+  const packed = [{ id: 'demo-data', version: module.version, described: described(module), digest, core: '^1.0', bytes: Buffer.from('package'), fresh: true }];
   const first = nextList(packed, { channel: 'next', root, now: NOW });
   assert.equal(first.serial, 1);
+  assert.deepEqual(first.modules[0].name, { de: 'Probe', en: 'Demo' });
+  assert.equal('provides' in first.modules[0], false);
   assert.equal(first.modules[0].package.size, 7);
   // What the packing job makes is what the signing job takes.
   checkList(Buffer.from(listText(first)), { channel: 'next', root, now: NOW });
   fs.writeFileSync(path.join(root, 'lists', 'next.json'), JSON.stringify(first));
   assert.equal(nextList(packed, { channel: 'next', root, now: NOW + 5 }), null);
   assert.equal(nextList([{ ...packed[0], bytes: Buffer.from('another') }], { channel: 'next', root, now: NOW }).serial, 2);
+});
+
+test('a module with script of its own is listed with what it offers', (t) => {
+  const { root, dir } = repo(t);
+  const file = path.join(dir, 'module.json');
+  const module = { ...JSON.parse(fs.readFileSync(file, 'utf8')), kind: 'service', realm: 'worker', entry: { script: 'a.json' }, provides: { 'demo.say': '1.0.0' } };
+  fs.writeFileSync(file, `${JSON.stringify(module, null, '\t')}\n`);
+  fs.writeFileSync(path.join(dir, 'released.json'), JSON.stringify({ '1.0.0': sha256(manifestOf('demo-data', root)) }));
+  const { digest } = held('demo-data', root);
+  const list = nextList([{ id: 'demo-data', version: '1.0.0', described: described(readModule('demo-data', root)), digest, core: '^1.0', bytes: Buffer.from('package'), fresh: true }], { channel: 'next', root, now: NOW });
+  assert.deepEqual(list.modules[0].provides, { 'demo.say': '1.0.0' });
+  checkList(Buffer.from(listText(list)), { channel: 'next', root, now: NOW });
+  // Left out of the list, it would not be offered: the list has to say it.
+  const without = { ...list, modules: [(({ provides, ...rest }) => rest)(list.modules[0])] };
+  assert.throws(() => checkList(Buffer.from(listText(without)), { channel: 'next', root, now: NOW }), /another "provides"/);
+});
+
+test('the modules here that run script hold their sources and name a script they bring', () => {
+  for (const name of moduleDirs()) {
+    const module = readModule(name);
+    if (module.kind !== 'service') continue;
+    const dir = path.join(import.meta.dirname, '..', 'modules', name);
+    assert.equal(module.realm, 'worker', name);
+    assert.ok(fs.existsSync(path.join(dir, 'files', module.entry.script)), `${name} brings its script`);
+    assert.ok(Object.keys(module.provides ?? {}).length > 0, `${name} offers something`);
+    for (const source of ['build.mjs', 'package.json', 'package-lock.json', 'src']) assert.ok(fs.existsSync(path.join(dir, source)), `${name} holds ${source}`);
+    // Exact versions: what is built is what the lock file names.
+    const { devDependencies = {}, dependencies = {} } = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+    for (const [dep, version] of Object.entries({ ...devDependencies, ...dependencies })) assert.match(version, /^\d+\.\d+\.\d+$/, `${name}: ${dep} is pinned`);
+  }
 });
 
 test('the bank directory from its sources', (t) => {

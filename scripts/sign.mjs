@@ -31,7 +31,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, arg, channels, committedList, held, isMain, moduleDirs, notRewritten, packageUrl, sha256, signaturesName, trustedKeys } from './lib.mjs';
+import { LISTED, ROOT, arg, channels, committedList, held, isMain, moduleDirs, notRewritten, packageUrl, sha256, signaturesName, trustedKeys } from './lib.mjs';
 
 /** What a signature is made over, before the signed bytes (Girovo: src-tauri/core/src/sign.rs). */
 export const PACKAGE = 'girovo-package/1\n';
@@ -130,13 +130,17 @@ export function checkList(bytes, { channel, root = ROOT, now = Math.floor(Date.n
   for (const name of names) {
     const entry = list.modules.find((m) => m?.id === name);
     if (!entry) fail(`${name} is missing`);
-    onlyKeys(entry, ['id', 'version', 'manifestSha256', 'core', 'package'], name);
+    onlyKeys(entry, ['id', 'version', ...LISTED, 'manifestSha256', 'core', 'package'], name);
     const { module, digest } = held(name, root);
     notRewritten(name, channel, root);
     if (entry.version !== module.version) fail(`${name} is listed as ${entry.version}, the repository has ${module.version}`);
     if (entry.manifestSha256 !== digest) fail(`${name} ${module.version} is listed with another manifest`);
     const core = module.requires?.core;
     if (entry.core !== core) fail(`${name} is listed for Core "${entry.core}", its manifest says "${core}"`);
+    // Its name, what it does and what it offers: as the manifest says them, or not at all.
+    for (const key of LISTED) {
+      if (JSON.stringify(entry[key]) !== JSON.stringify(module[key])) fail(`${name} is listed with another "${key}" than its manifest has`);
+    }
     onlyKeys(entry.package, ['url', 'size', 'sha256'], `${name}'s package`);
     if (entry.package.url !== packageUrl(name, module.version)) fail(`${name}'s package lies outside this repository's releases`);
     if (!Number.isSafeInteger(entry.package.size) || entry.package.size < 1 || entry.package.size > MAX_PACKAGE_BYTES) fail(`${name}'s package has a size no package has`);

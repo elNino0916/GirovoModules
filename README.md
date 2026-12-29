@@ -11,20 +11,21 @@ The source is available under the [PolyForm Perimeter License 1.0.1](LICENSE).
 | `modules/<id>/module.json` | The module's manifest, without its files |
 | `modules/<id>/files/` | What the package brings, byte for byte |
 | `modules/<id>/released.json` | Every released version with the SHA-256 of its manifest |
+| `modules/<id>/src/`, `build.mjs`, `package.json` | A module with script: its sources, the build that writes `files/`, and its libraries at exact versions |
 | `lists/<channel>.json` | The channel's list: which version is current and where its package lies |
 | `lists/<channel>.signatures.json` | The list's signature by the channel's key |
 | `channels.json` | The channels a list is made for, and the key each is signed with |
 | `keys.json` | The public keys Girovo carries, by role |
 | `gvm.json` | The commit of Girovo whose Core packs and checks the packages |
 
-The only module so far is `girovo-bankdata-de`, the directory of German banks with FinTS access.
+There are two modules. `girovo-bankdata-de` is the directory of German banks with FinTS access, and every Girovo installation brings it. `girovo-documents` reads invoices from PDFs and photos. Girovo installs it when it is first needed, and it can be removed again.
 
 ## How a module reaches Girovo
 
 1. A change to a module's files gets a higher version and a line in `released.json`. `node scripts/prepare.mjs` does both. One version is one content: a released version is never changed.
 2. The change is merged into `main` through a pull request. The Check workflow runs the tests and packs the module on trial with Core's own code.
 3. The Release workflow signs the package, packs it, releases it here as `<id>-<version>`, and commits the channel's new list with its signature.
-4. girovo.de hands out the committed list. A Girovo copy on that channel reads it with its update check and offers the new version under Einstellungen → Module. It downloads the package only when the user presses Installieren.
+4. girovo.de hands out the committed list. A Girovo copy on that channel reads it with its update check and offers the new version under Einstellungen → Updates. A module that is not installed yet is listed there too, and at the feature that needs it. Girovo downloads a package only when the user presses Installieren.
 
 Girovo trusts none of this by where it comes from. It takes a list only with a signature by the channel's key, refuses a list older than one it has seen, fetches a package only from this repository's releases, and checks the package against its signed manifest, file by file, before it uses it. The version in use before stays on the computer, and Girovo goes back to it by itself when the new one does not start.
 
@@ -41,12 +42,26 @@ npm ci --ignore-scripts
 node scripts/prepare.mjs --banks
 ```
 
+## The Documents module
+
+`modules/girovo-documents` is the first module that runs script. Girovo starts it in a worker of its own, hands it a file's bytes and gets pictures and text back. The module has no access to the network, to accounts or to anything else of Girovo. It offers the contract `documents.read`: the pages of a PDF as pictures with their text, and the text of a picture.
+
+It brings PDF.js and Tesseract with German and English. `files/NOTICES.txt` names each work with its licence (Apache License 2.0 for the libraries, MIT for the language data's packages), and the licence texts are in `files/licenses/`. `files/` is built from `src/` and the libraries in `package-lock.json`:
+
+```
+cd modules/girovo-documents
+npm ci --ignore-scripts
+node build.mjs
+```
+
+The built files are committed, and a release signs exactly those. The Check workflow builds them anew and refuses a pull request whose `files/` are not what the sources build.
+
 ## Signing
 
 The signing key is in two jobs of the Release workflow only. Both run on Node alone: they install no npm package and build no program. Before the key signs anything, `scripts/sign.mjs` holds it to the repository:
 
 - A manifest is signed only when `released.json` names it under its version, and a version a channel has published keeps its manifest.
-- A list is signed only when it names this repository's modules at their current versions, with the released manifests and the addresses of this repository's releases, under the serial that follows the committed list.
+- A list is signed only when it names this repository's modules at their current versions, with the released manifests and the addresses of this repository's releases, under the serial that follows the committed list. A module's name, summary and contracts in the list have to be the ones its manifest has.
 
 Packing and the final checks run in jobs without the key, with the `gvm` tool built from Girovo's Core.
 

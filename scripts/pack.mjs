@@ -13,8 +13,10 @@
 // signatures the signing job made and read back as the app will read it,
 // with the channel's key.
 //
-// The list names every module at its current version. When that is what the
-// committed list says already, there is nothing to publish.
+// The list names every module at its current version, with its name, what
+// it does and what it offers as its manifest says them: that is how Girovo
+// offers a module that is not installed yet. When that is what the committed
+// list says already, there is nothing to publish.
 //
 // Usage:
 //   node scripts/pack.mjs --gvm <program> --channel <name> --signatures <dir> --out <dir> [--released <dir>]
@@ -28,7 +30,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ROOT, arg, channels, committedList, held, isMain, moduleDirs, packageName, packageUrl, sha256, signaturesName, tagOf, trustedKeys } from './lib.mjs';
+import { ROOT, arg, channels, committedList, described, held, isMain, moduleDirs, packageName, packageUrl, sha256, signaturesName, tagOf, trustedKeys } from './lib.mjs';
 import { LIST_FORMAT, listText } from './sign.mjs';
 
 function run(program, args) {
@@ -41,7 +43,7 @@ function run(program, args) {
 
 /**
  * Packs every module into <out>/packages. `channel` null packs unsigned.
- * Returns [{ id, version, digest, core, file, bytes, fresh }].
+ * Returns [{ id, version, described, digest, core, file, bytes, fresh }].
  */
 export function packModules({ gvm, channel = null, signatures = null, released = null, out, root = ROOT, log = console.log }) {
   const role = channel ? channels(root)[channel]?.key : null;
@@ -79,7 +81,7 @@ export function packModules({ gvm, channel = null, signatures = null, released =
       }
       // Read back as the app will read it.
       log(`  ${String(run(gvm, ['verify', file, ...keyArgs])).trim()}${fresh ? '' : ' (released before)'}`);
-      return { id: name, version: module.version, digest, core: module.requires?.core, file: path.basename(file), bytes: fs.readFileSync(file), fresh };
+      return { id: name, version: module.version, described: described(module), digest, core: module.requires?.core, file: path.basename(file), bytes: fs.readFileSync(file), fresh };
     });
   } finally {
     fs.rmSync(stage, { recursive: true, force: true });
@@ -88,9 +90,10 @@ export function packModules({ gvm, channel = null, signatures = null, released =
 
 /** The list's entries for what was packed, in the form Core reads (src-tauri/core/src/list.rs). */
 export function entriesFor(packed) {
-  return packed.map(({ id, version, digest, core, bytes }) => ({
+  return packed.map(({ id, version, described: says = {}, digest, core, bytes }) => ({
     id,
     version,
+    ...says,
     manifestSha256: digest,
     ...(core ? { core } : {}),
     package: { url: packageUrl(id, version), size: bytes.length, sha256: sha256(bytes) },

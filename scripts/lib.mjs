@@ -7,6 +7,11 @@
 //   modules/<id>/files/          what the package brings, byte for byte
 //   modules/<id>/released.json   version → SHA-256 of that version's manifest
 //
+// A module that runs script of its own (kind "service") also holds the
+// sources its files are built from: src/, package.json with its lock file
+// and build.mjs, which writes files/ anew. files/ is committed all the same,
+// and it is what gets packed and signed: the signing job installs nothing.
+//
 // One version is one content. released.json holds that to account: a version
 // it names has to come out with exactly that manifest, here and in Core's own
 // code, or nothing is signed.
@@ -89,6 +94,14 @@ export function manifestOf(name, root = ROOT) {
     .map(({ inside, bytes }) => ({ path: inside, sha256: sha256(bytes), size: bytes.length }))
     .sort((a, b) => Buffer.compare(Buffer.from(a.path), Buffer.from(b.path)));
   return Buffer.from(`${JSON.stringify(sorted({ ...module, files }), null, 2)}\n`);
+}
+
+/** The fields of module.json a channel's list repeats, so Girovo can offer a module that is not installed yet. */
+export const LISTED = ['name', 'summary', 'provides'];
+
+/** What the list says of the module beside its version and package: its name, what it does and what it offers. */
+export function described(module) {
+  return Object.fromEntries(LISTED.filter((key) => module[key] !== undefined).map((key) => [key, module[key]]));
 }
 
 const releasedPath = (name, root) => path.join(root, 'modules', name, 'released.json');

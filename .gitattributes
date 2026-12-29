@@ -1,3 +1,5 @@
 * text=auto eol=lf
 # What a package brings goes in byte for byte.
 modules/*/files/** -text
+# The notices a build copies into a package: the same bytes on every machine.
+modules/*/notices/** -text
