@@ -2,8 +2,8 @@
   "format": "girovo-module-list",
   "formatVersion": 1,
   "channel": "next",
-  "serial": 4,
-  "issued": 1798640062,
+  "serial": 5,
+  "issued": 1798644416,
   "modules": [
     {
       "id": "girovo-bankdata-de",
@@ -26,6 +26,64 @@
         "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-bankdata-de-1.0.1/girovo-bankdata-de-1.0.1.gvm",
         "size": 60617,
         "sha256": "44a8b821cc66d5b08b0fa6c5901714fc33ce4e461f3d221f493781c2c587f827"
+      }
+    },
+    {
+      "id": "girovo-budgets",
+      "version": "1.0.0",
+      "name": {
+        "de": "Budgets",
+        "en": "Budgets"
+      },
+      "summary": {
+        "de": "Monatsbudgets je Kategorie, und wie weit der Monat schon ist",
+        "en": "Monthly budgets per category, and how far the month has come"
+      },
+      "provides": {
+        "tile.analysis": "1.0.0"
+      },
+      "permissions": {
+        "data": [
+          "budgets"
+        ]
+      },
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#5B4B9A\"/><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.75 8.25h10.5\"/><path d=\"M6.75 12h10.5\" stroke-opacity=\".45\"/><path d=\"M6.75 12h6.5\"/><path d=\"M6.75 15.75h10.5\" stroke-opacity=\".45\"/><path d=\"M6.75 15.75h3.5\"/></g></svg>\n",
+      "manifestSha256": "c7b1453aef3a053ef20a486eca7e673eb8c69fa1cc5495f8f512dedbb3104780",
+      "core": "^1.4",
+      "package": {
+        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-budgets-1.0.0/girovo-budgets-1.0.0.gvm",
+        "size": 7927,
+        "sha256": "dd96e697394e98b881f39e5afdaceb428fff392e40ef9291b5cbbe20407970f8"
+      }
+    },
+    {
+      "id": "girovo-contracts",
+      "version": "1.0.0",
+      "name": {
+        "de": "Verträge",
+        "en": "Contracts"
+      },
+      "summary": {
+        "de": "Deine Verträge und Abos, mit Erinnerung an die Kündigungsfrist und Kündigungsschreiben",
+        "en": "Your contracts and subscriptions, with a reminder of the notice period and a cancellation letter"
+      },
+      "provides": {
+        "page.payments": "1.0.0"
+      },
+      "permissions": {
+        "data": [
+          "contracts",
+          "bookings",
+          "accounts"
+        ]
+      },
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#A23B67\"/><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17.07 10.64A5.25 5.25 0 0 0 7.45 9.38\"/><path d=\"M7 6.75V9.5h2.75\"/><path d=\"M6.93 13.36A5.25 5.25 0 0 0 16.55 14.62\"/><path d=\"M17 17.25V14.5h-2.75\"/></g></svg>\n",
+      "manifestSha256": "917b8dbea8b5e884e6aaf9e51ac9c86c4f602048f53acab5d1fd013b3f9add25",
+      "core": "^1.4",
+      "package": {
+        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-contracts-1.0.0/girovo-contracts-1.0.0.gvm",
+        "size": 17723,
+        "sha256": "95728d080b1990aacd024f66bd79089fc864ab93a937b874b6185b33e878aa14"
       }
     },
     {
@@ -54,6 +112,35 @@
         "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-documents-1.0.1/girovo-documents-1.0.1.gvm",
         "size": 7026443,
         "sha256": "c74557d6262b6d97815c964d7fa26ecb75f8aa6de4770d1b77778b275a41d3e3"
+      }
+    },
+    {
+      "id": "girovo-forecast",
+      "version": "1.0.0",
+      "name": {
+        "de": "Prognose",
+        "en": "Forecast"
+      },
+      "summary": {
+        "de": "Wohin dein Kontostand bis zum Monatsende geht",
+        "en": "Where your balance is heading by the end of the month"
+      },
+      "provides": {
+        "tile.payments": "1.0.0"
+      },
+      "permissions": {
+        "data": [
+          "balances",
+          "contracts"
+        ]
+      },
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#2C6E9E\"/><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.25 7.75h3.75v3.5h3.75v3.5h4\"/><path d=\"M6.25 17.75h.5M10.05 17.75h.5M13.85 17.75h.5M17.25 17.75h.5\"/></g></svg>\n",
+      "manifestSha256": "8ca0df264c1b4580aaba5403acfc6d54b014448ac4f243fad302dff1d198e96d",
+      "core": "^1.4",
+      "package": {
+        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-forecast-1.0.0/girovo-forecast-1.0.0.gvm",
+        "size": 6130,
+        "sha256": "516d47fab7cdccd5912ef934fba3bb47dd2ac3669b6969164fc813d6e950f350"
       }
     },
     {

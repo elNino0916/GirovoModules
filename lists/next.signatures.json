@@ -1,12 +1,12 @@
 {
   "format": "girovo-signatures",
   "formatVersion": 1,
-  "manifestSha256": "934ce816218803aaf4f5a59e2d238996c04084b8deb585f1753505c324fd939f",
+  "manifestSha256": "45677cbd844d1b790321cc37f05c6a2c1d02ad871a754bcd7d0ec812264fef85",
   "signatures": [
     {
       "keyid": "4783eb4473d8281e",
       "alg": "ed25519",
-      "sig": "440vRq81rdqWOGWJIB58KqKz9/sNxyDBntYQ1P/sJPPtxAP/KoBr2liKDQ2pqJoqbupSyGx/Iq6Zzke23QtqAA=="
+      "sig": "xN3Sj/1QUtY6qByUUmo/gN7nX2lW1gEAW36QZVmQSZWzv2ji3bPwbV4ugKjsOiKcQvJb3LbJdghxdl5hre4QAQ=="
     }
   ]
 }
