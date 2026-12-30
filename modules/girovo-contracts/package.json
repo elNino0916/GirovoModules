@@ -1,0 +1,16 @@
+{
+	"name": "girovo-contracts",
+	"private": true,
+	"type": "module",
+	"license": "SEE LICENSE IN ../../LICENSE",
+	"description": "Girovo's Verträge module: the contracts and subscriptions found in the bookings, with the notice period's reminder and the cancellation letter, as a page of its own",
+	"scripts": {
+		"build": "node build.mjs",
+		"typecheck": "tsc --noEmit -p .",
+		"test": "node --test module.test.mjs"
+	},
+	"devDependencies": {
+		"esbuild": "0.28.2",
+		"typescript": "7.1.2"
+	}
+}

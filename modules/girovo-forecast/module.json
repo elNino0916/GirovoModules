@@ -1,0 +1,23 @@
+{
+	"format": "girovo-package",
+	"formatVersion": 1,
+	"id": "girovo-forecast",
+	"version": "1.0.0",
+	"kind": "service",
+	"platform": "any",
+	"realm": "worker",
+	"entry": { "script": "module.js" },
+	"name": { "de": "Prognose", "en": "Forecast" },
+	"summary": { "de": "Wohin dein Kontostand bis zum Monatsende geht", "en": "Where your balance is heading by the end of the month" },
+	"icon": "icon.svg",
+	"publisher": { "id": "mt-media", "name": "MT-Media" },
+	"requires": {
+		"core": "^1.4",
+		"contracts": {
+			"girovo.page": "^1.1",
+			"girovo.forecast": "^1.0"
+		}
+	},
+	"provides": { "tile.payments": "1.0.0" },
+	"permissions": { "data": ["balances", "contracts"] }
+}

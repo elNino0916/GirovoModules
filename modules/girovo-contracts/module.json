@@ -1,0 +1,25 @@
+{
+	"format": "girovo-package",
+	"formatVersion": 1,
+	"id": "girovo-contracts",
+	"version": "1.0.0",
+	"kind": "service",
+	"platform": "any",
+	"realm": "worker",
+	"entry": { "script": "module.js" },
+	"name": { "de": "Verträge", "en": "Contracts" },
+	"summary": { "de": "Deine Verträge und Abos, mit Erinnerung an die Kündigungsfrist und Kündigungsschreiben", "en": "Your contracts and subscriptions, with a reminder of the notice period and a cancellation letter" },
+	"icon": "icon.svg",
+	"publisher": { "id": "mt-media", "name": "MT-Media" },
+	"requires": {
+		"core": "^1.4",
+		"contracts": {
+			"girovo.page": "^1.1",
+			"girovo.contracts": "^1.0",
+			"girovo.bank": "^1.0",
+			"girovo.storage": "^1.0"
+		}
+	},
+	"provides": { "page.payments": "1.0.0" },
+	"permissions": { "data": ["contracts", "bookings", "accounts"] }
+}

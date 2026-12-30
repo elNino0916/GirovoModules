@@ -1,0 +1,23 @@
+{
+	"format": "girovo-package",
+	"formatVersion": 1,
+	"id": "girovo-budgets",
+	"version": "1.0.0",
+	"kind": "service",
+	"platform": "any",
+	"realm": "worker",
+	"entry": { "script": "module.js" },
+	"name": { "de": "Budgets", "en": "Budgets" },
+	"summary": { "de": "Monatsbudgets je Kategorie, und wie weit der Monat schon ist", "en": "Monthly budgets per category, and how far the month has come" },
+	"icon": "icon.svg",
+	"publisher": { "id": "mt-media", "name": "MT-Media" },
+	"requires": {
+		"core": "^1.4",
+		"contracts": {
+			"girovo.page": "^1.1",
+			"girovo.budgets": "^1.0"
+		}
+	},
+	"provides": { "tile.analysis": "1.0.0" },
+	"permissions": { "data": ["budgets"] }
+}

@@ -1,0 +1,16 @@
+{
+	"name": "girovo-budgets",
+	"private": true,
+	"type": "module",
+	"license": "SEE LICENSE IN ../../LICENSE",
+	"description": "Girovo's Budgets module: monthly budgets per category against the month the Analyse shows, as a tile of its own",
+	"scripts": {
+		"build": "node build.mjs",
+		"typecheck": "tsc --noEmit -p .",
+		"test": "node --test module.test.mjs"
+	},
+	"devDependencies": {
+		"esbuild": "0.28.2",
+		"typescript": "7.1.2"
+	}
+}

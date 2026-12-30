@@ -1,0 +1,16 @@
+{
+	"name": "girovo-forecast",
+	"private": true,
+	"type": "module",
+	"license": "SEE LICENSE IN ../../LICENSE",
+	"description": "Girovo's Prognose module: where the balance is heading by the month's end, as a tile in Zahlungen",
+	"scripts": {
+		"build": "node build.mjs",
+		"typecheck": "tsc --noEmit -p .",
+		"test": "node --test module.test.mjs"
+	},
+	"devDependencies": {
+		"esbuild": "0.28.2",
+		"typescript": "7.1.2"
+	}
+}
