@@ -2,8 +2,8 @@
   "format": "girovo-module-list",
   "formatVersion": 1,
   "channel": "next",
-  "serial": 3,
-  "issued": 1798587312,
+  "serial": 4,
+  "issued": 1798640062,
   "modules": [
     {
       "id": "girovo-bankdata-de",
@@ -83,6 +83,36 @@
         "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-import-export-1.0.0/girovo-import-export-1.0.0.gvm",
         "size": 4895,
         "sha256": "a06d85339a4b495ab1267ce99ea75ce246cf9da097213df4858e0f036d9d4b0f"
+      }
+    },
+    {
+      "id": "girovo-taxyear",
+      "version": "1.0.0",
+      "name": {
+        "de": "Steuerjahr",
+        "en": "Tax year"
+      },
+      "summary": {
+        "de": "Ein Jahr Umsätze nach Kategorien für die Steuererklärung, als PDF, CSV oder ZIP mit Belegen",
+        "en": "A year of transactions by category for your tax return, as a PDF, CSV or ZIP with receipts"
+      },
+      "provides": {
+        "page.analysis": "1.0.0"
+      },
+      "permissions": {
+        "data": [
+          "accounts",
+          "bookings",
+          "receipts"
+        ]
+      },
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#8A6A1F\"/><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"6.25\" y=\"7.25\" width=\"11.5\" height=\"10.5\" rx=\"1.75\"/><path d=\"M6.25 10.75h11.5\"/><path d=\"M9.25 5.75v2.5\"/><path d=\"M14.75 5.75v2.5\"/><path d=\"M9.75 14.25l1.6 1.6 2.9-3\"/></g></svg>\n",
+      "manifestSha256": "2abafb894303a454d8b630fe9b9a1760fc0d0b8a280e9eb124d6cbda74b5a8e8",
+      "core": "^1.3",
+      "package": {
+        "url": "https://github.com/elNino0916/GirovoModules/releases/download/girovo-taxyear-1.0.0/girovo-taxyear-1.0.0.gvm",
+        "size": 9443,
+        "sha256": "7d4c14de4df781bfa17456acb4f0491a187ce0e1ca72487557a6a4c0da9aac92"
       }
     }
   ]
