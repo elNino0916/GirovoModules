@@ -1,0 +1,27 @@
+{
+	"format": "girovo-package",
+	"formatVersion": 1,
+	"id": "girovo-taxyear",
+	"version": "1.0.0",
+	"kind": "service",
+	"platform": "any",
+	"realm": "worker",
+	"entry": { "script": "module.js" },
+	"name": { "de": "Steuerjahr", "en": "Tax year" },
+	"summary": { "de": "Ein Jahr Umsätze nach Kategorien für die Steuererklärung, als PDF, CSV oder ZIP mit Belegen", "en": "A year of transactions by category for your tax return, as a PDF, CSV or ZIP with receipts" },
+	"icon": "icon.svg",
+	"publisher": { "id": "mt-media", "name": "MT-Media" },
+	"requires": {
+		"core": "^1.3",
+		"contracts": {
+			"girovo.page": "^1.0",
+			"girovo.bookings": "^1.0",
+			"girovo.receipts": "^1.0",
+			"girovo.bank": "^1.0",
+			"girovo.files": "^1.0",
+			"girovo.print": "^1.0"
+		}
+	},
+	"provides": { "page.analysis": "1.0.0" },
+	"permissions": { "data": ["accounts", "bookings", "receipts"] }
+}

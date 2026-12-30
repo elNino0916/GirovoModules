@@ -20,7 +20,7 @@ The source is available under the [PolyForm Perimeter License 1.0.1](LICENSE).
 | `keys.json` | The public keys Girovo carries, by role |
 | `gvm.json` | The commit of Girovo whose Core packs and checks the packages |
 
-There are three modules. `girovo-bankdata-de` is the directory of German banks with FinTS access, and every Girovo installation brings it. `girovo-import-export` reads a bank's CSV export and writes Girovo's CSV. The installer brings it too, and it can be removed. `girovo-documents` reads invoices from PDFs and photos. Girovo installs it when it is first needed, and it can be removed again.
+There are four modules. `girovo-bankdata-de` is the directory of German banks with FinTS access, and every Girovo installation brings it. `girovo-import-export` reads a bank's CSV export and writes Girovo's CSV. The installer brings it too, and it can be removed. `girovo-documents` reads invoices from PDFs and photos. Girovo installs it when it is first needed, and it can be removed again. `girovo-taxyear` is the Steuerjahr page in the Analyse, installed on request.
 
 ## What a module says about itself
 
@@ -79,6 +79,14 @@ The built files are committed, and a release signs exactly those. The Check work
 ## The Import and export module
 
 `modules/girovo-import-export` offers the contract `bookings.files`: `read` takes the text of a bank's CSV export and gives its bookings, `write` takes a table and gives Girovo's CSV. It is handed bookings and account names and has no libraries. `src/csv-read.ts` is a copy of Girovo's own reader (`lib/csv-read.ts` there, which the phone still uses), and Girovo's tests hold the two to the same result. `module.test.mjs` runs the built `files/module.js` as Girovo's kernel would load it.
+
+## The Steuerjahr module
+
+`modules/girovo-taxyear` is the first module with a page of its own. It offers `page.analysis`: Girovo shows a tile for it in the Analyse and opens its page in a drawer. The module's script runs in its worker and never in the page. It describes the page as a tree of elements (`src/page.ts`), Girovo checks the description and draws it, and what the user does comes back as events by an element's key.
+
+It works with bookings, account names and the names of receipts, and it gets them by asking Girovo: `girovo.bookings`, `girovo.receipts`, `girovo.bank` (a load the user confirms in Girovo), `girovo.files` (a save through the system's dialog), `girovo.print` (Girovo's own sheet for the PDF) and `girovo.page`. `src/host.ts` is a copy of Girovo's `lib/contracts/host.ts`, and `src/girovo.ts` of `lib/kernel/context.ts`. The classes that begin with `g-` are Girovo's kit for pages; `docs/modules.md` in Girovo names them under "Pages".
+
+`module.test.mjs` runs the built `files/module.js` with a few lines that answer in Girovo's place: what it draws, what it asks, the CSV, the sheet, and that no figure is on the page while amounts are hidden.
 
 ## Signing
 

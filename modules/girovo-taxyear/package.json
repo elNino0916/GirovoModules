@@ -1,0 +1,16 @@
+{
+	"name": "girovo-taxyear",
+	"private": true,
+	"type": "module",
+	"license": "SEE LICENSE IN ../../LICENSE",
+	"description": "Girovo's Steuerjahr module: a year's bookings by category for the tax return, as a page of its own",
+	"scripts": {
+		"build": "node build.mjs",
+		"typecheck": "tsc --noEmit -p .",
+		"test": "node --test module.test.mjs"
+	},
+	"devDependencies": {
+		"esbuild": "0.28.2",
+		"typescript": "7.1.2"
+	}
+}
